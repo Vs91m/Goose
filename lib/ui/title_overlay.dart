@@ -75,7 +75,7 @@ class TitleOverlay extends StatelessWidget {
           ),
           Positioned(
             top: 12,
-            right: 12,
+            left: 12,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -109,7 +109,15 @@ class TitleOverlay extends StatelessWidget {
                     shadowOffset: 0,
                   ),
                 ),
-                const SizedBox(width: 8),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 12,
+            right: 12,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 PixelButton(
                   color: PixelPalette.uiPanelBg,
                   padding: const EdgeInsets.symmetric(
@@ -123,6 +131,26 @@ class TitleOverlay extends StatelessWidget {
                     color: PixelPalette.uiPanelBorder,
                     shadowOffset: 0,
                   ),
+                ),
+                const SizedBox(width: 8),
+                ValueListenableBuilder<bool>(
+                  valueListenable: game.winterThemeNotifier,
+                  builder: (context, winter, _) {
+                    return PixelButton(
+                      color: PixelPalette.uiPanelBg,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      onPressed: game.toggleWinterTheme,
+                      child: PixelText(
+                        winter ? 'WINTER: ON' : 'WINTER: OFF',
+                        size: 11,
+                        color: PixelPalette.uiPanelBorder,
+                        shadowOffset: 0,
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<bool>(

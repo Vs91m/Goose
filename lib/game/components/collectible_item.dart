@@ -14,6 +14,7 @@ class CollectibleItem extends PositionComponent
     with HasGameReference<GooseGame>, CollisionCallbacks {
   final GooseSpriteSheet sprites;
   final double baseY;
+  final bool isShield;
   final Random _rng = Random();
   double _bobTime = 0;
   bool _collected = false;
@@ -21,6 +22,7 @@ class CollectibleItem extends PositionComponent
   CollectibleItem({
     required this.sprites,
     required Vector2 position,
+    this.isShield = false,
   })  : baseY = position.y,
         super(
           position: position,
@@ -33,7 +35,7 @@ class CollectibleItem extends PositionComponent
   Future<void> onLoad() async {
     add(
       SpriteComponent(
-        sprite: sprites.goldenCorn,
+        sprite: isShield ? sprites.shieldOrb : sprites.goldenCorn,
         size: size,
         paint: PixelSpriteBuilder.pixelPaint(),
       ),
@@ -51,11 +53,14 @@ class CollectibleItem extends PositionComponent
     super.update(dt);
     if (game.state != GameState.playing) return;
 
-    x -= GameConstants.scrollSpeed * dt;
+    x -= game.currentScrollSpeed * dt;
     _bobTime += dt * 5.0;
     y = baseY + sin(_bobTime) * 4.0;
 
     if (x + width < -16) {
+      if (!isShield && !_collected) {
+        game.resetCornStreak();
+      }
       removeFromParent();
     }
   }
@@ -63,12 +68,11 @@ class CollectibleItem extends PositionComponent
   void collect() {
     if (_collected) return;
     _collected = true;
-    game.addScore(
-      2,
-      worldPos: position.clone(),
-      color: PixelPalette.goldLight,
-      isCoin: true,
-    );
+    if (isShield) {
+      game.activateShield(worldPos: position.clone());
+    } else {
+      game.collectCorn(worldPos: position.clone());
+    }
     for (var i = 0; i < 6; i++) {
       final angle = (i / 6) * pi * 2;
       game.world.add(

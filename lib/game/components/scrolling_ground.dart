@@ -29,6 +29,24 @@ class ScrollingGround extends PositionComponent with HasGameReference<GooseGame>
     );
     add(_hitbox);
     _syncTiles();
+    game.winterThemeNotifier.addListener(_applyTheme);
+  }
+
+  @override
+  void onRemove() {
+    game.winterThemeNotifier.removeListener(_applyTheme);
+    super.onRemove();
+  }
+
+  Sprite get _currentSprite => game.winterThemeNotifier.value
+      ? sprites.winterGroundTile
+      : sprites.groundTile;
+
+  void _applyTheme() {
+    final sprite = _currentSprite;
+    for (final tile in _tiles) {
+      tile.sprite = sprite;
+    }
   }
 
   @override
@@ -47,7 +65,7 @@ class ScrollingGround extends PositionComponent with HasGameReference<GooseGame>
           ? 0.0
           : _tiles.map((t) => t.x + _tileWidth).reduce((a, b) => a > b ? a : b);
       final tile = SpriteComponent(
-        sprite: sprites.groundTile,
+        sprite: _currentSprite,
         position: Vector2(startX, 0),
         size: Vector2(_tileWidth, GameConstants.groundHeight),
         paint: PixelSpriteBuilder.pixelPaint(),
@@ -65,7 +83,7 @@ class ScrollingGround extends PositionComponent with HasGameReference<GooseGame>
       return;
     }
 
-    final dx = GameConstants.scrollSpeed * dt;
+    final dx = game.currentScrollSpeed * dt;
     for (final tile in _tiles) {
       tile.x -= dx;
     }

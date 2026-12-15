@@ -55,8 +55,10 @@ class UnlockablesOverlay extends StatelessWidget {
                         children: GooseSkin.values.map((skin) {
                           final unlocked = best >= skin.unlockScore;
                           final isSelected = selected == skin;
-                          final previewSprite =
-                              game.sprites.gooseSkinsFlying[skin]![1];
+                          final previewSprite = (skin == GooseSkin.classic &&
+                                  game.winterThemeNotifier.value)
+                              ? game.sprites.winterClassicFlying[1]
+                              : game.sprites.gooseSkinsFlying[skin]![1];
 
                           return GestureDetector(
                             onTap: unlocked ? () => game.selectSkin(skin) : null,

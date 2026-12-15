@@ -15,6 +15,7 @@ class RetroBackground extends PositionComponent with HasGameReference<GooseGame>
   late final SpriteComponent _moon;
   final List<_CloudInstance> _clouds = [];
   final List<_StarPoint> _stars = [];
+  final List<_SnowFlake> _snowflakes = [];
   double _hillOffsetFar = 0;
   double _hillOffsetNear = 0;
   double _starTime = 0;
@@ -52,6 +53,19 @@ class RetroBackground extends PositionComponent with HasGameReference<GooseGame>
           xRatio: rng.nextDouble(),
           y: 8 + rng.nextDouble() * (GameConstants.playableHeight * 0.55),
           phase: rng.nextDouble() * 6.28,
+        ),
+      );
+    }
+
+    for (var i = 0; i < 32; i++) {
+      _snowflakes.add(
+        _SnowFlake(
+          xRatio: rng.nextDouble(),
+          y: rng.nextDouble() * GameConstants.playableHeight,
+          speedY: 16.0 + rng.nextDouble() * 20.0,
+          driftX: -0.02 - rng.nextDouble() * 0.03,
+          size: i % 3 == 0 ? 2.0 : 1.0,
+          alpha: 0.65 + rng.nextDouble() * 0.35,
         ),
       );
     }
@@ -106,6 +120,9 @@ class RetroBackground extends PositionComponent with HasGameReference<GooseGame>
   }
 
   SkyTheme get _currentTheme {
+    if (game.winterThemeNotifier.value) {
+      return PixelPalette.winterSkyTheme;
+    }
     final index = (game.score ~/ 10) % PixelPalette.skyThemes.length;
     return PixelPalette.skyThemes[index];
   }
@@ -139,6 +156,17 @@ class RetroBackground extends PositionComponent with HasGameReference<GooseGame>
       c.component.x -= c.speed * speedFactor * dt;
       if (c.component.x + c.component.width < 0) {
         c.component.x = game.worldWidth + 8;
+      }
+    }
+
+    if (game.winterThemeNotifier.value) {
+      for (final flake in _snowflakes) {
+        flake.y += flake.speedY * dt;
+        flake.xRatio = (flake.xRatio + flake.driftX * dt) % 1.0;
+        if (flake.xRatio < 0) flake.xRatio += 1.0;
+        if (flake.y >= GameConstants.playableHeight) {
+          flake.y -= GameConstants.playableHeight;
+        }
       }
     }
   }
@@ -191,6 +219,15 @@ class RetroBackground extends PositionComponent with HasGameReference<GooseGame>
       peakHeight: 16,
       color: theme.hillNear,
     );
+
+    if (game.winterThemeNotifier.value) {
+      for (final flake in _snowflakes) {
+        _paint.color = PixelPalette.snowTop.withValues(alpha: flake.alpha);
+        final sx = (flake.xRatio * w).roundToDouble();
+        final sy = flake.y.roundToDouble();
+        canvas.drawRect(Rect.fromLTWH(sx, sy, flake.size, flake.size), _paint);
+      }
+    }
   }
 
   void _drawHills(
@@ -234,4 +271,22 @@ class _StarPoint {
   final double phase;
 
   _StarPoint({required this.xRatio, required this.y, required this.phase});
+}
+
+class _SnowFlake {
+  double xRatio;
+  double y;
+  final double speedY;
+  final double driftX;
+  final double size;
+  final double alpha;
+
+  _SnowFlake({
+    required this.xRatio,
+    required this.y,
+    required this.speedY,
+    required this.driftX,
+    required this.size,
+    required this.alpha,
+  });
 }

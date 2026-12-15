@@ -35,13 +35,16 @@ class PipePair extends PositionComponent with HasGameReference<GooseGame> {
 
     final bodyOffsetX = (GameConstants.pipeCapWidth - GameConstants.pipeWidth) / 2;
     final capH = GameConstants.pipeCapHeight;
+    final winter = game.winterThemeNotifier.value;
+    final bodySprite = winter ? sprites.winterPipeBody : sprites.pipeBody;
+    final capSprite = winter ? sprites.winterPipeCap : sprites.pipeCap;
 
     if (topBottomY > 0) {
       final topBodyHeight = (topBottomY - capH + 24).clamp(0.0, GameConstants.playableHeight);
       if (topBodyHeight > 0) {
         add(
           SpriteComponent(
-            sprite: sprites.pipeBody,
+            sprite: bodySprite,
             position: Vector2(bodyOffsetX, -24),
             size: Vector2(GameConstants.pipeWidth, topBodyHeight),
             paint: PixelSpriteBuilder.pixelPaint(),
@@ -50,7 +53,7 @@ class PipePair extends PositionComponent with HasGameReference<GooseGame> {
       }
       add(
         SpriteComponent(
-          sprite: sprites.pipeCap,
+          sprite: capSprite,
           position: Vector2(0, topBottomY - capH),
           size: Vector2(GameConstants.pipeCapWidth, capH),
           paint: PixelSpriteBuilder.pixelPaint(),
@@ -69,7 +72,7 @@ class PipePair extends PositionComponent with HasGameReference<GooseGame> {
     if (bottomHeight > 0) {
       add(
         SpriteComponent(
-          sprite: sprites.pipeCap,
+          sprite: capSprite,
           position: Vector2(0, bottomTopY),
           size: Vector2(GameConstants.pipeCapWidth, capH),
           paint: PixelSpriteBuilder.pixelPaint(),
@@ -79,7 +82,7 @@ class PipePair extends PositionComponent with HasGameReference<GooseGame> {
       if (bottomBodyHeight > 0) {
         add(
           SpriteComponent(
-            sprite: sprites.pipeBody,
+            sprite: bodySprite,
             position: Vector2(bodyOffsetX, bottomTopY + capH),
             size: Vector2(GameConstants.pipeWidth, bottomBodyHeight),
             paint: PixelSpriteBuilder.pixelPaint(),
@@ -101,7 +104,7 @@ class PipePair extends PositionComponent with HasGameReference<GooseGame> {
     super.update(dt);
     if (game.state != GameState.playing) return;
 
-    x -= GameConstants.scrollSpeed * dt;
+    x -= game.currentScrollSpeed * dt;
 
     if (moving) {
       _elapsed += dt;

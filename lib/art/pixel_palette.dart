@@ -118,4 +118,31 @@ class PixelPalette {
   static const Color goldDark = Color(0xFFD09418);
   static const Color platinumLight = Color(0xFFA8F0FC);
   static const Color platinumDark = Color(0xFF48A4C8);
+
+  static const SkyTheme winterSkyTheme = SkyTheme(
+    bands: [
+      Color(0xFF284878),
+      Color(0xFF40689C),
+      Color(0xFF608EC0),
+      Color(0xFF8CB4DC),
+      Color(0xFFC4DCF0),
+    ],
+    hillFar: Color(0xFF9CB8D4),
+    hillNear: Color(0xFFDAE8F4),
+  );
+
+  static const Color iceOutline = Color(0xFF182C48);
+  static const Color iceHighlight = Color(0xFFE8FAFF);
+  static const Color iceLight = Color(0xFFA8E4FC);
+  static const Color iceMid = Color(0xFF64B8E8);
+  static const Color iceDark = Color(0xFF3C84B8);
+  static const Color iceShadow = Color(0xFF285C88);
+
+  static const Color snowTop = Color(0xFFF8FCFF);
+  static const Color snowMid = Color(0xFFD8ECF8);
+  static const Color snowDark = Color(0xFFA4C4DC);
+  static const Color frostDirtLight = Color(0xFF98A8BC);
+  static const Color frostDirtMid = Color(0xFF74849C);
+  static const Color frostDirtDark = Color(0xFF54647C);
+  static const Color frostDirtPebble = Color(0xFF3C485C);
 }

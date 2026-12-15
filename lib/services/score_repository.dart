@@ -5,6 +5,9 @@ class ScoreRepository {
   static const String _bestScoreKey = 'goose_best_score';
   static const String _mutedKey = 'goose_muted';
   static const String _skinKey = 'goose_selected_skin';
+  static const String _winterThemeKey = 'goose_winter_theme';
+  static const String _pipesTotalKey = 'goose_pipes_total';
+  static const String _cornTotalKey = 'goose_corn_total';
 
   Future<int> loadBestScore() async {
     try {
@@ -56,6 +59,54 @@ class ScoreRepository {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_skinKey, skin.name);
+    } catch (_) {}
+  }
+
+  Future<bool> loadWinterTheme() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_winterThemeKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> saveWinterTheme(bool enabled) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_winterThemeKey, enabled);
+    } catch (_) {}
+  }
+
+  Future<int> loadPipesTotal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getInt(_pipesTotalKey) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> savePipesTotal(int total) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_pipesTotalKey, total);
+    } catch (_) {}
+  }
+
+  Future<int> loadCornTotal() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getInt(_cornTotalKey) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> saveCornTotal(int total) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_cornTotalKey, total);
     } catch (_) {}
   }
 }

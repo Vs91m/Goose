@@ -8,14 +8,20 @@ import 'package:goose/game/constants.dart';
 class GooseSpriteSheet {
   final Map<GooseSkin, List<Sprite>> gooseSkinsFlying;
   final Map<GooseSkin, Sprite> gooseSkinsStunned;
+  final List<Sprite> winterClassicFlying;
+  final Sprite winterClassicStunned;
   final Sprite pipeBody;
   final Sprite pipeCap;
   final Sprite groundTile;
+  final Sprite winterPipeBody;
+  final Sprite winterPipeCap;
+  final Sprite winterGroundTile;
   final Sprite cloudLarge;
   final Sprite cloudSmall;
   final Sprite sun;
   final Sprite moon;
   final Sprite goldenCorn;
+  final Sprite shieldOrb;
   final List<Sprite> hazardWaspFrames;
   final Sprite warningIcon;
   final Map<MedalTier, Sprite> medals;
@@ -23,14 +29,20 @@ class GooseSpriteSheet {
   GooseSpriteSheet._({
     required this.gooseSkinsFlying,
     required this.gooseSkinsStunned,
+    required this.winterClassicFlying,
+    required this.winterClassicStunned,
     required this.pipeBody,
     required this.pipeCap,
     required this.groundTile,
+    required this.winterPipeBody,
+    required this.winterPipeCap,
+    required this.winterGroundTile,
     required this.cloudLarge,
     required this.cloudSmall,
     required this.sun,
     required this.moon,
     required this.goldenCorn,
+    required this.shieldOrb,
     required this.hazardWaspFrames,
     required this.warningIcon,
     required this.medals,
@@ -58,6 +70,30 @@ class GooseSpriteSheet {
       gooseSkinsStunned[skin] = Sprite(frameStun);
     }
 
+    final winterPalette = {
+      ..._paletteForSkin(GooseSkin.classic),
+      'C': PixelPalette.iceLight,
+      'S': PixelPalette.iceMid,
+      'R': const ui.Color(0xFFE03030),
+      'H': const ui.Color(0xFFA81818),
+      'F': PixelPalette.snowTop,
+    };
+    final wUp = await PixelSpriteBuilder.fromGrid(
+        _withWinterOutfit(_gooseUp), winterPalette);
+    final wMid = await PixelSpriteBuilder.fromGrid(
+        _withWinterOutfit(_gooseMid), winterPalette);
+    final wDown = await PixelSpriteBuilder.fromGrid(
+        _withWinterOutfit(_gooseDown), winterPalette);
+    final wStun = await PixelSpriteBuilder.fromGrid(
+        _withWinterOutfit(_gooseStunned), winterPalette);
+    final winterClassicFlying = [
+      Sprite(wUp),
+      Sprite(wMid),
+      Sprite(wDown),
+      Sprite(wMid),
+    ];
+    final winterClassicStunned = Sprite(wStun);
+
     final pipePalette = <String, ui.Color>{
       'K': PixelPalette.pipeOutline,
       'H': PixelPalette.pipeHighlight,
@@ -72,6 +108,20 @@ class GooseSpriteSheet {
     final pipeCapImg =
         await PixelSpriteBuilder.fromGrid(_pipeCapGrid(), pipePalette);
 
+    final winterPipePalette = <String, ui.Color>{
+      'K': PixelPalette.iceOutline,
+      'H': PixelPalette.iceHighlight,
+      'L': PixelPalette.iceLight,
+      'M': PixelPalette.iceMid,
+      'D': PixelPalette.iceDark,
+      'S': PixelPalette.iceShadow,
+    };
+
+    final winterPipeBodyImg =
+        await PixelSpriteBuilder.fromGrid(_pipeBodyGrid(), winterPipePalette);
+    final winterPipeCapImg =
+        await PixelSpriteBuilder.fromGrid(_pipeCapGrid(), winterPipePalette);
+
     final groundPalette = <String, ui.Color>{
       'K': PixelPalette.outline,
       'T': PixelPalette.grassTop,
@@ -84,6 +134,19 @@ class GooseSpriteSheet {
     };
     final groundImg =
         await PixelSpriteBuilder.fromGrid(_groundGrid(), groundPalette);
+
+    final winterGroundPalette = <String, ui.Color>{
+      'K': PixelPalette.iceOutline,
+      'T': PixelPalette.snowTop,
+      'G': PixelPalette.snowMid,
+      'D': PixelPalette.snowDark,
+      'L': PixelPalette.frostDirtLight,
+      'M': PixelPalette.frostDirtMid,
+      'S': PixelPalette.frostDirtDark,
+      'P': PixelPalette.frostDirtPebble,
+    };
+    final winterGroundImg =
+        await PixelSpriteBuilder.fromGrid(_groundGrid(), winterGroundPalette);
 
     final cloudPalette = <String, ui.Color>{
       'W': PixelPalette.cloudLight,
@@ -111,6 +174,14 @@ class GooseSpriteSheet {
       'W': PixelPalette.white,
       'G': PixelPalette.pipeLight,
       'D': PixelPalette.pipeDark,
+    });
+
+    final shieldImg = await PixelSpriteBuilder.fromGrid(_shieldGrid, {
+      'K': PixelPalette.iceOutline,
+      'H': PixelPalette.iceHighlight,
+      'L': PixelPalette.iceLight,
+      'M': PixelPalette.iceMid,
+      'W': PixelPalette.white,
     });
 
     final waspPalette = <String, ui.Color>{
@@ -172,14 +243,20 @@ class GooseSpriteSheet {
     return GooseSpriteSheet._(
       gooseSkinsFlying: gooseSkinsFlying,
       gooseSkinsStunned: gooseSkinsStunned,
+      winterClassicFlying: winterClassicFlying,
+      winterClassicStunned: winterClassicStunned,
       pipeBody: Sprite(pipeBodyImg),
       pipeCap: Sprite(pipeCapImg),
       groundTile: Sprite(groundImg),
+      winterPipeBody: Sprite(winterPipeBodyImg),
+      winterPipeCap: Sprite(winterPipeCapImg),
+      winterGroundTile: Sprite(winterGroundImg),
       cloudLarge: Sprite(cloudLargeImg),
       cloudSmall: Sprite(cloudSmallImg),
       sun: Sprite(sunImg),
       moon: Sprite(moonImg),
       goldenCorn: Sprite(cornImg),
+      shieldOrb: Sprite(shieldImg),
       hazardWaspFrames: [Sprite(wasp1), Sprite(wasp2)],
       warningIcon: Sprite(warnImg),
       medals: medals,
@@ -261,6 +338,15 @@ class GooseSpriteSheet {
           'X': PixelPalette.stunnedEye,
         };
     }
+  }
+
+  static List<String> _withWinterOutfit(List<String> grid) {
+    final out = List<String>.from(grid);
+    out[0] = '${out[0].substring(0, 11)}FFKRRRK${out[0].substring(18)}';
+    out[1] = '${out[1].substring(0, 12)}KFFFFK${out[1].substring(18)}';
+    out[7] = '${out[7].substring(0, 12)}RRRR${out[7].substring(16)}';
+    out[8] = '${out[8].substring(0, 11)}HRHH${out[8].substring(15)}';
+    return out;
   }
 
   static const List<String> _gooseUp = [
@@ -475,6 +561,21 @@ class GooseSpriteSheet {
     '.....WWWWWW.....',
     '................',
     '................',
+  ];
+
+  static const List<String> _shieldGrid = [
+    '...KKKKKK...',
+    '..KHHHHHHK..',
+    '.KHHWWWWLLK.',
+    '.KHWWHLLLLK.',
+    '.KHHLLLLMMK.',
+    '.KLLLLMMMMK.',
+    '.KLLLMMMMMK.',
+    '..KLLMMMMK..',
+    '..KLMMMMMK..',
+    '...KMMMMK...',
+    '....KMMK....',
+    '.....KK.....',
   ];
 
   static const List<String> _cornGrid = [

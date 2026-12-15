@@ -30,10 +30,17 @@ class GameOverOverlay extends StatelessWidget {
             shadowOffset: 3,
           ),
           const SizedBox(height: 12),
-          PixelPanel(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PixelPanel(
             padding: const EdgeInsets.all(14),
             child: SizedBox(
               width: 220,
+              height: 96,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -108,16 +115,83 @@ class GameOverOverlay extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          PixelButton(
-            color: PixelPalette.uiAccentGreen,
-            onPressed: game.resetToReady,
-            child: const PixelText(
-              'PLAY AGAIN',
-              size: 16,
-              color: PixelPalette.white,
-              shadowOffset: 2,
-            ),
+          ValueListenableBuilder<List<MissionProgress>>(
+            valueListenable: game.missionsNotifier,
+            builder: (context, missions, _) {
+              if (missions.isEmpty) return const SizedBox.shrink();
+              return PixelPanel(
+                padding: const EdgeInsets.all(14),
+                child: SizedBox(
+                  width: 220,
+                  height: 96,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const PixelText(
+                        'MISSIONS',
+                        size: 11,
+                        color: PixelPalette.uiPanelBorder,
+                        shadowOffset: 0,
+                      ),
+                      ...missions.map((m) {
+                        final done = m.completed;
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            PixelText(
+                              m.label,
+                              size: 9,
+                              color: done
+                                  ? PixelPalette.uiAccentGreen
+                                  : PixelPalette.uiPanelBorder,
+                              shadowOffset: 0,
+                            ),
+                            PixelText(
+                              '${m.current}/${m.target}',
+                              size: 9,
+                              color: done
+                                  ? PixelPalette.uiAccentGreen
+                                  : PixelPalette.uiAccentOrange,
+                              shadowOffset: 0,
+                            ),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PixelButton(
+                color: PixelPalette.uiAccentGreen,
+                onPressed: game.playAgain,
+                child: const PixelText(
+                  'PLAY AGAIN',
+                  size: 14,
+                  color: PixelPalette.white,
+                  shadowOffset: 2,
+                ),
+              ),
+              const SizedBox(width: 12),
+              PixelButton(
+                color: PixelPalette.uiPanelBg,
+                onPressed: game.resetToReady,
+                child: const PixelText(
+                  'MAIN MENU',
+                  size: 14,
+                  color: PixelPalette.uiPanelBorder,
+                  shadowOffset: 0,
+                ),
+              ),
+            ],
           ),
         ],
       ),

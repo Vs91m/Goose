@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
@@ -24,6 +25,10 @@ class GoosePlayer extends PositionComponent
   double velocityY = 0;
   double _bobTime = 0;
   bool _landed = false;
+  final Paint _shieldPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.5
+    ..color = PixelPalette.iceHighlight;
   Vector2 get visualScale => _visualPivot.scale;
 
   GoosePlayer({required this.sprites})
@@ -46,7 +51,7 @@ class GoosePlayer extends PositionComponent
     final skin = game.skin;
     _flyingSprite = SpriteAnimationComponent(
       animation: SpriteAnimation.spriteList(
-        sprites.gooseSkinsFlying[skin]!,
+        _flyingFramesFor(skin),
         stepTime: 0.1,
       ),
       size: size,
@@ -55,10 +60,12 @@ class GoosePlayer extends PositionComponent
     _visualPivot.add(_flyingSprite);
 
     _stunnedSprite = SpriteComponent(
-      sprite: sprites.gooseSkinsStunned[skin]!,
+      sprite: _stunnedSpriteFor(skin),
       size: size,
       paint: PixelSpriteBuilder.pixelPaint(),
     );
+
+    game.winterThemeNotifier.addListener(_onWinterThemeChanged);
 
     add(
       RectangleHitbox(
@@ -74,13 +81,35 @@ class GoosePlayer extends PositionComponent
     );
   }
 
+  @override
+  void onRemove() {
+    game.winterThemeNotifier.removeListener(_onWinterThemeChanged);
+    super.onRemove();
+  }
+
+  List<Sprite> _flyingFramesFor(GooseSkin skin) {
+    if (skin == GooseSkin.classic && game.winterThemeNotifier.value) {
+      return sprites.winterClassicFlying;
+    }
+    return sprites.gooseSkinsFlying[skin]!;
+  }
+
+  Sprite _stunnedSpriteFor(GooseSkin skin) {
+    if (skin == GooseSkin.classic && game.winterThemeNotifier.value) {
+      return sprites.winterClassicStunned;
+    }
+    return sprites.gooseSkinsStunned[skin]!;
+  }
+
+  void _onWinterThemeChanged() => applySkin(game.skin);
+
   void applySkin(GooseSkin skin) {
     if (!isLoaded) return;
     _flyingSprite.animation = SpriteAnimation.spriteList(
-      sprites.gooseSkinsFlying[skin]!,
+      _flyingFramesFor(skin),
       stepTime: 0.1,
     );
-    _stunnedSprite.sprite = sprites.gooseSkinsStunned[skin]!;
+    _stunnedSprite.sprite = _stunnedSpriteFor(skin);
   }
 
   void reset() {
@@ -105,11 +134,18 @@ class GoosePlayer extends PositionComponent
     _flyingSprite.playing = true;
     _visualPivot.scale.setValues(0.84, 1.24);
 
+    final isWinter =
+        game.skin == GooseSkin.classic && game.winterThemeNotifier.value;
     for (var i = 0; i < 3; i++) {
       game.world.add(
         FeatherParticle(
           position: Vector2(x - 6, y + 2),
           rng: _rng,
+          color: isWinter
+              ? (_rng.nextBool() ? PixelPalette.snowTop : PixelPalette.iceLight)
+              : null,
+          gravityY: isWinter ? 18.0 : 45.0,
+          customLifetime: isWinter ? (0.45 + _rng.nextDouble() * 0.25) : null,
         ),
       );
     }
@@ -184,9 +220,22 @@ class GoosePlayer extends PositionComponent
     if (y >= groundLimit) {
       y = groundLimit;
       if (state == GameState.playing) {
-        game.onGooseHit();
+        game.onGooseHit(fromGround: true);
       }
-      _completeLanding();
+      if (game.state == GameState.dying) {
+        _completeLanding();
+      }
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    super.render(canvas);
+    if (game.hasShieldNotifier.value) {
+      canvas.drawRect(
+        Rect.fromLTWH(-2, -2, size.x + 4, size.y + 4),
+        _shieldPaint,
+      );
     }
   }
 
@@ -225,7 +274,7 @@ class GoosePlayer extends PositionComponent
       game.onGooseHit();
     } else if (other is ScrollingGround) {
       if (game.state == GameState.playing) {
-        game.onGooseHit();
+        game.onGooseHit(fromGround: true);
       }
       if (game.state == GameState.dying) {
         _completeLanding();

@@ -46,6 +46,56 @@ class HudOverlay extends StatelessWidget {
           ),
           Positioned(
             top: 12,
+            left: 12,
+            child: IgnorePointer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: game.hasShieldNotifier,
+                    builder: (context, hasShield, _) {
+                      if (!hasShield) return const SizedBox.shrink();
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PixelPalette.iceDark,
+                          border: Border.all(
+                            color: PixelPalette.iceHighlight,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: const PixelText(
+                          'SHIELD',
+                          size: 10,
+                          color: PixelPalette.white,
+                          shadowOffset: 0,
+                        ),
+                      );
+                    },
+                  ),
+                  ValueListenableBuilder<int>(
+                    valueListenable: game.cornStreakNotifier,
+                    builder: (context, streak, _) {
+                      if (streak <= 1) return const SizedBox.shrink();
+                      return PixelText(
+                        'CORN x$streak',
+                        size: 11,
+                        color: PixelPalette.goldLight,
+                        shadowOffset: 1,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 12,
             right: 12,
             child: Row(
               mainAxisSize: MainAxisSize.min,

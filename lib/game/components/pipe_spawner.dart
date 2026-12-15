@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flame/components.dart';
 import 'package:goose/art/goose_sprites.dart';
+import 'package:goose/game/components/best_record_marker.dart';
 import 'package:goose/game/components/collectible_item.dart';
 import 'package:goose/game/components/hazard_wasp.dart';
 import 'package:goose/game/components/pipe_pair.dart';
@@ -13,12 +14,14 @@ class PipeSpawner extends Component with HasGameReference<GooseGame> {
   final Random _rng;
   double _distanceSinceLast = 0;
   bool _hasSpawnedFirst = false;
+  int _pipesSpawned = 0;
 
   PipeSpawner({required this.sprites, Random? rng}) : _rng = rng ?? Random();
 
   void reset() {
     _distanceSinceLast = 0;
     _hasSpawnedFirst = false;
+    _pipesSpawned = 0;
     final pipes = game.world.children.whereType<PipePair>().toList();
     for (final pipe in pipes) {
       pipe.removeFromParent();
@@ -30,6 +33,10 @@ class PipeSpawner extends Component with HasGameReference<GooseGame> {
     final wasps = game.world.children.whereType<HazardWasp>().toList();
     for (final wasp in wasps) {
       wasp.removeFromParent();
+    }
+    final markers = game.world.children.whereType<BestRecordMarker>().toList();
+    for (final marker in markers) {
+      marker.removeFromParent();
     }
   }
 
@@ -45,7 +52,7 @@ class PipeSpawner extends Component with HasGameReference<GooseGame> {
       return;
     }
 
-    _distanceSinceLast += GameConstants.scrollSpeed * dt;
+    _distanceSinceLast += game.currentScrollSpeed * dt;
     if (_distanceSinceLast >= GameConstants.pipeSpacing) {
       _distanceSinceLast -= GameConstants.pipeSpacing;
       _spawnPipe(game.worldWidth + 16);
@@ -68,16 +75,36 @@ class PipeSpawner extends Component with HasGameReference<GooseGame> {
       ),
     );
 
-    if (!moving && _rng.nextDouble() < 0.35) {
+    _pipesSpawned++;
+    if (game.bestScore > 0 && _pipesSpawned == game.bestScore) {
       game.world.add(
-        CollectibleItem(
-          sprites: sprites,
-          position: Vector2(
-            startX + GameConstants.pipeCapWidth / 2,
-            gapCenterY,
-          ),
-        ),
+        BestRecordMarker(startX: startX + GameConstants.pipeCapWidth / 2),
       );
+    }
+
+    if (!moving) {
+      if (!game.hasShieldNotifier.value && _rng.nextDouble() < 0.12) {
+        game.world.add(
+          CollectibleItem(
+            sprites: sprites,
+            position: Vector2(
+              startX + GameConstants.pipeCapWidth / 2,
+              gapCenterY,
+            ),
+            isShield: true,
+          ),
+        );
+      } else if (_rng.nextDouble() < 0.35) {
+        game.world.add(
+          CollectibleItem(
+            sprites: sprites,
+            position: Vector2(
+              startX + GameConstants.pipeCapWidth / 2,
+              gapCenterY,
+            ),
+          ),
+        );
+      }
     }
 
     if (game.score >= 15 && _rng.nextDouble() < 0.3) {

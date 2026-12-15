@@ -35,6 +35,11 @@ class GooseGame extends FlameGame
   final ValueNotifier<bool> isNewBestNotifier = ValueNotifier(false);
   final ValueNotifier<bool> mutedNotifier = ValueNotifier(false);
   final ValueNotifier<GooseSkin> skinNotifier = ValueNotifier(GooseSkin.classic);
+  final ValueNotifier<bool> winterThemeNotifier = ValueNotifier(true);
+  final ValueNotifier<int> cornStreakNotifier = ValueNotifier(0);
+  final ValueNotifier<bool> hasShieldNotifier = ValueNotifier(false);
+  final ValueNotifier<List<MissionProgress>> missionsNotifier =
+      ValueNotifier(const []);
 
   late final GooseSpriteSheet sprites;
   late final GoosePlayer goose;
@@ -47,6 +52,9 @@ class GooseGame extends FlameGame
   double _hitStopTimer = 0;
   double _flashAlpha = 0;
   double _gameOverTimer = 0;
+  double _invulnTimer = 0;
+  int _pipesTotal = 0;
+  int _cornTotal = 0;
 
   GooseGame({
     ScoreRepository? scoreRepository,
@@ -63,6 +71,11 @@ class GooseGame extends FlameGame
   GooseSkin get skin => skinNotifier.value;
   double get trauma => _trauma;
   bool get isInHitStop => _hitStopTimer > 0;
+  bool get isInvulnerable => _invulnTimer > 0;
+  double get currentScrollSpeed => state == GameState.playing
+      ? (GameConstants.scrollSpeed + (score ~/ 10) * 4.0)
+          .clamp(GameConstants.scrollSpeed, 132.0)
+      : GameConstants.scrollSpeed;
 
   @override
   Color backgroundColor() => PixelPalette.backdrop;
@@ -96,6 +109,11 @@ class GooseGame extends FlameGame
     if (bestScoreNotifier.value >= savedSkin.unlockScore) {
       skinNotifier.value = savedSkin;
     }
+
+    winterThemeNotifier.value = await scoreRepository.loadWinterTheme();
+    _pipesTotal = await scoreRepository.loadPipesTotal();
+    _cornTotal = await scoreRepository.loadCornTotal();
+    _refreshMissions();
 
     world.add(RetroBackground(sprites: sprites));
     pipeSpawner = PipeSpawner(sprites: sprites, rng: rng);
@@ -151,8 +169,68 @@ class GooseGame extends FlameGame
     }
   }
 
+  void _refreshMissions() {
+    final pipesTarget = ((_pipesTotal ~/ 25) + 1) * 25;
+    final cornTarget = ((_cornTotal ~/ 15) + 1) * 15;
+    final bestTarget = ((bestScoreNotifier.value ~/ 10) + 1) * 10;
+    missionsNotifier.value = [
+      MissionProgress(
+        label: 'PASS $pipesTarget PIPES',
+        current: _pipesTotal,
+        target: pipesTarget,
+      ),
+      MissionProgress(
+        label: 'COLLECT $cornTarget CORN',
+        current: _cornTotal,
+        target: cornTarget,
+      ),
+      MissionProgress(
+        label: 'BEST SCORE $bestTarget',
+        current: bestScoreNotifier.value,
+        target: bestTarget,
+      ),
+    ];
+  }
+
   void incrementScore({Vector2? worldPos}) {
+    _pipesTotal++;
+    _refreshMissions();
     addScore(1, worldPos: worldPos, color: PixelPalette.white, isCoin: false);
+  }
+
+  void collectCorn({required Vector2 worldPos}) {
+    final streak = cornStreakNotifier.value + 1;
+    cornStreakNotifier.value = streak;
+    _cornTotal++;
+    _refreshMissions();
+    final points = (2 + (streak - 1)).clamp(2, 5);
+    addScore(
+      points,
+      worldPos: worldPos,
+      color: PixelPalette.goldLight,
+      isCoin: true,
+      labelOverride: streak > 1 ? '+$points x$streak!' : null,
+    );
+  }
+
+  void resetCornStreak() {
+    if (cornStreakNotifier.value != 0) {
+      cornStreakNotifier.value = 0;
+    }
+  }
+
+  void activateShield({Vector2? worldPos}) {
+    hasShieldNotifier.value = true;
+    soundService.playCoin();
+    if (worldPos != null) {
+      world.add(
+        FloatingTextComponent(
+          text: 'SHIELD!',
+          position: worldPos,
+          color: PixelPalette.iceHighlight,
+        ),
+      );
+    }
   }
 
   void addScore(
@@ -160,6 +238,7 @@ class GooseGame extends FlameGame
     Vector2? worldPos,
     Color color = PixelPalette.white,
     bool isCoin = false,
+    String? labelOverride,
   }) {
     if (state != GameState.playing) return;
     final prev = scoreNotifier.value;
@@ -176,7 +255,7 @@ class GooseGame extends FlameGame
       final isMilestone = (next ~/ 10) > (prev ~/ 10);
       world.add(
         FloatingTextComponent(
-          text: isMilestone ? '+$amount NICE!' : '+$amount',
+          text: labelOverride ?? (isMilestone ? '+$amount NICE!' : '+$amount'),
           position: worldPos,
           color: isMilestone ? PixelPalette.goldLight : color,
         ),
@@ -184,8 +263,28 @@ class GooseGame extends FlameGame
     }
   }
 
-  void onGooseHit() {
+  void onGooseHit({bool fromGround = false}) {
     if (state != GameState.playing) return;
+    if (_invulnTimer > 0) return;
+    if (hasShieldNotifier.value) {
+      hasShieldNotifier.value = false;
+      _invulnTimer = 1.0;
+      _hitStopTimer = GameConstants.hitStopDuration;
+      _trauma = 0.5;
+      _flashAlpha = 0.45;
+      soundService.playHit();
+      if (fromGround) {
+        goose.velocityY = GameConstants.flapVelocity * 0.9;
+      }
+      world.add(
+        FloatingTextComponent(
+          text: 'SAVED!',
+          position: Vector2(goose.x, goose.y - 16),
+          color: PixelPalette.iceHighlight,
+        ),
+      );
+      return;
+    }
     stateNotifier.value = GameState.dying;
     _hitStopTimer = GameConstants.hitStopDuration;
     _trauma = 0.85;
@@ -204,6 +303,9 @@ class GooseGame extends FlameGame
       isNewBestNotifier.value = true;
       scoreRepository.saveBestScore(bestScoreNotifier.value);
     }
+    scoreRepository.savePipesTotal(_pipesTotal);
+    scoreRepository.saveCornTotal(_cornTotal);
+    _refreshMissions();
 
     overlays.remove(hudOverlayId);
     overlays.add(gameOverOverlayId);
@@ -229,20 +331,44 @@ class GooseGame extends FlameGame
     scoreRepository.saveMuted(next);
   }
 
-  void resetToReady() {
+  void toggleWinterTheme() {
+    final next = !winterThemeNotifier.value;
+    winterThemeNotifier.value = next;
+    scoreRepository.saveWinterTheme(next);
+  }
+
+  void _resetRunState() {
     pipeSpawner.reset();
     goose.reset();
     scoreNotifier.value = 0;
     isNewBestNotifier.value = false;
+    cornStreakNotifier.value = 0;
+    hasShieldNotifier.value = false;
+    _invulnTimer = 0;
     _hitStopTimer = 0;
     _trauma = 0;
     camera.viewfinder.position = Vector2.zero();
+  }
+
+  void resetToReady() {
+    _resetRunState();
     stateNotifier.value = GameState.ready;
     overlays.remove(gameOverOverlayId);
     overlays.remove(pauseOverlayId);
     overlays.remove(hudOverlayId);
     overlays.add(titleOverlayId);
     soundService.playSwoosh();
+  }
+
+  void playAgain() {
+    _resetRunState();
+    stateNotifier.value = GameState.playing;
+    overlays.remove(gameOverOverlayId);
+    overlays.remove(pauseOverlayId);
+    overlays.remove(titleOverlayId);
+    overlays.add(hudOverlayId);
+    goose.flap();
+    soundService.playFlap();
   }
 
   @override
@@ -268,6 +394,10 @@ class GooseGame extends FlameGame
     if (_hitStopTimer > 0) {
       _hitStopTimer = (_hitStopTimer - dt).clamp(0.0, 1.0);
       return;
+    }
+
+    if (_invulnTimer > 0 && state == GameState.playing) {
+      _invulnTimer = (_invulnTimer - dt).clamp(0.0, 1.0);
     }
 
     super.update(dt);

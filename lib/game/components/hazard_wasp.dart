@@ -75,7 +75,7 @@ class HazardWasp extends PositionComponent with HasGameReference<GooseGame> {
     }
 
     _bobTime += dt * 6.0;
-    x -= GameConstants.scrollSpeed * 1.35 * dt;
+    x -= game.currentScrollSpeed * 1.35 * dt;
     y = baseY + sin(_bobTime) * 6.0;
 
     if (x + width < -16) {

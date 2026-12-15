@@ -28,6 +28,20 @@ enum GooseSkin {
   const GooseSkin(this.label, this.unlockScore);
 }
 
+class MissionProgress {
+  final String label;
+  final int current;
+  final int target;
+
+  const MissionProgress({
+    required this.label,
+    required this.current,
+    required this.target,
+  });
+
+  bool get completed => current >= target;
+}
+
 class GameConstants {
   static const double defaultWorldWidth = 456.0;
   static const double worldHeight = 256.0;
