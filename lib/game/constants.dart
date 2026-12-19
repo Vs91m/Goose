@@ -16,11 +16,11 @@ enum MedalTier {
 
 enum GooseSkin {
   classic('CLASSIC', 0),
-  mallard('MALLARD', 10),
-  phoenix('PHOENIX', 25),
-  golden('GOLDEN', 50),
-  cyber('CYBER', 75),
-  royal('ROYAL', 100);
+  mallard('MALLARD', 0),
+  phoenix('PHOENIX', 0),
+  golden('GOLDEN', 0),
+  cyber('CYBER', 0),
+  royal('ROYAL', 0);
 
   final String label;
   final int unlockScore;
