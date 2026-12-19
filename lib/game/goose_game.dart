@@ -40,7 +40,7 @@ class GooseGame extends FlameGame
   final ValueNotifier<bool> hasShieldNotifier = ValueNotifier(false);
   final ValueNotifier<List<MissionProgress>> missionsNotifier =
       ValueNotifier(const []);
-
+final ValueNotifier<bool> godModeNotifier = ValueNotifier(true);
   late final GooseSpriteSheet sprites;
   late final GoosePlayer goose;
   late final PipeSpawner pipeSpawner;
@@ -266,6 +266,12 @@ class GooseGame extends FlameGame
   void onGooseHit({bool fromGround = false}) {
     if (state != GameState.playing) return;
     if (_invulnTimer > 0) return;
+      if (godModeNotifier.value) {
+  if (fromGround) {
+    goose.velocityY = GameConstants.flapVelocity * 0.9;
+  }
+  return;
+      }
     if (hasShieldNotifier.value) {
       hasShieldNotifier.value = false;
       _invulnTimer = 1.0;
